@@ -1,0 +1,2605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIFE OS X — Personal Operating System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --bg-primary: #050508;
+  --bg-secondary: #0a0a12;
+  --bg-tertiary: #0f0f1a;
+  --glass-bg: rgba(255,255,255,0.03);
+  --glass-border: rgba(255,255,255,0.08);
+  --glass-hover: rgba(255,255,255,0.06);
+  --accent-primary: #6366f1;
+  --accent-secondary: #8b5cf6;
+  --accent-tertiary: #06b6d4;
+  --accent-gold: #f59e0b;
+  --accent-rose: #f43f5e;
+  --accent-emerald: #10b981;
+  --text-primary: rgba(255,255,255,0.95);
+  --text-secondary: rgba(255,255,255,0.6);
+  --text-muted: rgba(255,255,255,0.3);
+  --sidebar-width: 240px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --shadow-glow: 0 0 40px rgba(99,102,241,0.15);
+  --shadow-card: 0 8px 32px rgba(0,0,0,0.4);
+  --transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg-primary);
+  color:var(--text-primary);
+  overflow-x:hidden;
+  min-height:100vh;
+}
+
+/* ═══════════════════════════════════════
+   LOADER
+═══════════════════════════════════════ */
+#loader{
+  position:fixed;inset:0;
+  background:var(--bg-primary);
+  z-index:9999;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:32px;
+}
+.loader-logo{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:28px;font-weight:700;
+  letter-spacing:8px;
+  background:linear-gradient(135deg,#6366f1,#8b5cf6,#06b6d4);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  opacity:0;
+}
+.loader-sub{
+  font-size:11px;letter-spacing:4px;
+  color:var(--text-muted);
+  font-weight:500;opacity:0;
+}
+.loader-bar-wrap{
+  width:200px;height:1px;
+  background:rgba(255,255,255,0.08);
+  border-radius:2px;overflow:hidden;
+  opacity:0;
+}
+.loader-bar{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,#6366f1,#8b5cf6,#06b6d4);
+  border-radius:2px;
+  transition:width 0.05s linear;
+}
+.loader-dots{
+  display:flex;gap:6px;opacity:0;
+}
+.loader-dot{
+  width:4px;height:4px;border-radius:50%;
+  background:rgba(255,255,255,0.2);
+  animation:dotPulse 1.4s ease-in-out infinite;
+}
+.loader-dot:nth-child(1){animation-delay:0s;}
+.loader-dot:nth-child(2){animation-delay:0.2s;}
+.loader-dot:nth-child(3){animation-delay:0.4s;}
+@keyframes dotPulse{
+  0%,80%,100%{transform:scale(0.8);background:rgba(255,255,255,0.2);}
+  40%{transform:scale(1.2);background:rgba(99,102,241,0.8);}
+}
+
+/* ═══════════════════════════════════════
+   THREE.JS CANVAS
+═══════════════════════════════════════ */
+#bg-canvas{
+  position:fixed;inset:0;
+  pointer-events:none;z-index:0;
+  opacity:0.6;
+}
+
+/* ═══════════════════════════════════════
+   APP LAYOUT
+═══════════════════════════════════════ */
+#app{
+  display:none;
+  min-height:100vh;
+  position:relative;z-index:1;
+}
+
+/* ═══════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════ */
+.sidebar{
+  position:fixed;top:0;left:0;bottom:0;
+  width:var(--sidebar-width);
+  background:rgba(5,5,8,0.85);
+  backdrop-filter:blur(40px);
+  -webkit-backdrop-filter:blur(40px);
+  border-right:1px solid var(--glass-border);
+  z-index:100;
+  display:flex;flex-direction:column;
+  padding:24px 0;
+  transition:transform 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.sidebar-logo{
+  padding:0 20px 24px;
+  border-bottom:1px solid var(--glass-border);
+  margin-bottom:8px;
+}
+.sidebar-logo-text{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:18px;font-weight:700;
+  letter-spacing:2px;
+  background:linear-gradient(135deg,#6366f1,#8b5cf6);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.sidebar-logo-sub{
+  font-size:9px;letter-spacing:3px;
+  color:var(--text-muted);
+  font-weight:500;margin-top:2px;
+}
+.sidebar-section-label{
+  font-size:9px;letter-spacing:3px;
+  color:var(--text-muted);
+  font-weight:600;
+  padding:12px 20px 6px;
+  text-transform:uppercase;
+}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 20px;
+  cursor:pointer;
+  border-radius:0;
+  transition:var(--transition);
+  position:relative;
+  margin:1px 8px;
+  border-radius:var(--radius-sm);
+  font-size:13px;
+  color:var(--text-secondary);
+  font-weight:500;
+}
+.nav-item:hover{
+  background:var(--glass-hover);
+  color:var(--text-primary);
+}
+.nav-item.active{
+  background:rgba(99,102,241,0.15);
+  color:#a5b4fc;
+}
+.nav-item.active::before{
+  content:'';
+  position:absolute;left:0;top:50%;
+  transform:translateY(-50%);
+  width:2px;height:16px;
+  background:linear-gradient(180deg,#6366f1,#8b5cf6);
+  border-radius:0 2px 2px 0;
+  margin-left:-8px;
+}
+.nav-icon{
+  width:16px;height:16px;
+  opacity:0.7;flex-shrink:0;
+}
+.nav-item.active .nav-icon{opacity:1;}
+.sidebar-bottom{
+  margin-top:auto;
+  padding:16px 8px 0;
+  border-top:1px solid var(--glass-border);
+}
+.user-card{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;
+  border-radius:var(--radius-md);
+  background:var(--glass-bg);
+  cursor:pointer;
+  transition:var(--transition);
+}
+.user-card:hover{background:var(--glass-hover);}
+.user-avatar{
+  width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,#6366f1,#8b5cf6);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;flex-shrink:0;
+}
+.user-name{font-size:12px;font-weight:600;}
+.user-status{font-size:10px;color:var(--text-muted);}
+
+/* ═══════════════════════════════════════
+   MAIN CONTENT
+═══════════════════════════════════════ */
+.main{
+  margin-left:var(--sidebar-width);
+  min-height:100vh;
+  padding:0;
+}
+.topbar{
+  position:sticky;top:0;
+  background:rgba(5,5,8,0.75);
+  backdrop-filter:blur(32px);
+  -webkit-backdrop-filter:blur(32px);
+  border-bottom:1px solid var(--glass-border);
+  padding:16px 32px;
+  display:flex;align-items:center;justify-content:space-between;
+  z-index:50;
+}
+.topbar-title{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:18px;font-weight:700;
+}
+.topbar-actions{display:flex;align-items:center;gap:12px;}
+.topbar-btn{
+  padding:8px 16px;border-radius:var(--radius-sm);
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  color:var(--text-secondary);
+  font-size:12px;font-weight:500;
+  cursor:pointer;transition:var(--transition);
+  display:flex;align-items:center;gap:6px;
+}
+.topbar-btn:hover{background:var(--glass-hover);color:var(--text-primary);}
+.topbar-btn.primary{
+  background:linear-gradient(135deg,rgba(99,102,241,0.3),rgba(139,92,246,0.3));
+  border-color:rgba(99,102,241,0.4);
+  color:#a5b4fc;
+}
+.topbar-btn.primary:hover{
+  background:linear-gradient(135deg,rgba(99,102,241,0.5),rgba(139,92,246,0.5));
+}
+.page-content{
+  padding:32px;
+  display:none;
+  animation:fadeInUp 0.4s ease;
+}
+.page-content.active{display:block;}
+@keyframes fadeInUp{
+  from{opacity:0;transform:translateY(12px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* ═══════════════════════════════════════
+   GLASS CARDS
+═══════════════════════════════════════ */
+.glass-card{
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  border-radius:var(--radius-lg);
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+  transition:var(--transition);
+  position:relative;overflow:hidden;
+}
+.glass-card::before{
+  content:'';
+  position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.02),transparent);
+  pointer-events:none;
+}
+.glass-card:hover{
+  border-color:rgba(255,255,255,0.12);
+  transform:translateY(-1px);
+  box-shadow:var(--shadow-card);
+}
+.card-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 24px 0;
+  margin-bottom:16px;
+}
+.card-title{
+  font-size:13px;font-weight:600;
+  letter-spacing:0.5px;
+  color:var(--text-secondary);
+  text-transform:uppercase;
+}
+.card-badge{
+  font-size:10px;font-weight:600;
+  padding:3px 8px;border-radius:20px;
+  background:rgba(99,102,241,0.2);
+  color:#a5b4fc;
+  letter-spacing:0.5px;
+}
+.card-body{padding:0 24px 24px;}
+
+/* ═══════════════════════════════════════
+   GRID LAYOUTS
+═══════════════════════════════════════ */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.grid-auto{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}
+.flex-row{display:flex;gap:16px;}
+.flex-col{display:flex;flex-direction:column;gap:16px;}
+
+/* ═══════════════════════════════════════
+   STAT WIDGETS
+═══════════════════════════════════════ */
+.stat-widget{
+  padding:24px;
+  display:flex;flex-direction:column;gap:12px;
+}
+.stat-value{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:36px;font-weight:700;
+  line-height:1;
+}
+.stat-label{font-size:12px;color:var(--text-secondary);font-weight:500;}
+.stat-change{
+  font-size:11px;font-weight:600;
+  display:flex;align-items:center;gap:4px;
+}
+.stat-change.up{color:#10b981;}
+.stat-change.down{color:#f43f5e;}
+.stat-bar-wrap{
+  height:3px;background:rgba(255,255,255,0.05);
+  border-radius:2px;overflow:hidden;
+}
+.stat-bar{
+  height:100%;border-radius:2px;
+  background:linear-gradient(90deg,#6366f1,#8b5cf6);
+}
+
+/* ═══════════════════════════════════════
+   PROGRESS RINGS
+═══════════════════════════════════════ */
+.ring-widget{
+  display:flex;align-items:center;gap:20px;
+  padding:24px;
+}
+.ring-svg{transform:rotate(-90deg);}
+.ring-info{flex:1;}
+.ring-val{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:28px;font-weight:700;
+}
+.ring-label{font-size:12px;color:var(--text-secondary);margin-top:4px;}
+
+/* ═══════════════════════════════════════
+   TASK ITEMS
+═══════════════════════════════════════ */
+.task-item{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;
+  border-radius:var(--radius-md);
+  background:var(--glass-bg);
+  border:1px solid transparent;
+  transition:var(--transition);
+  cursor:pointer;margin-bottom:8px;
+}
+.task-item:hover{
+  background:var(--glass-hover);
+  border-color:var(--glass-border);
+}
+.task-check{
+  width:18px;height:18px;
+  border-radius:5px;
+  border:1.5px solid rgba(255,255,255,0.2);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:var(--transition);
+}
+.task-item.done .task-check{
+  background:var(--accent-emerald);
+  border-color:var(--accent-emerald);
+}
+.task-text{flex:1;font-size:13px;font-weight:500;}
+.task-item.done .task-text{
+  text-decoration:line-through;
+  color:var(--text-muted);
+}
+.task-tag{
+  font-size:10px;font-weight:600;
+  padding:2px 8px;border-radius:20px;
+}
+.tag-work{background:rgba(99,102,241,0.2);color:#a5b4fc;}
+.tag-health{background:rgba(16,185,129,0.2);color:#6ee7b7;}
+.tag-study{background:rgba(245,158,11,0.2);color:#fcd34d;}
+.tag-personal{background:rgba(244,63,94,0.2);color:#fda4af;}
+
+/* ═══════════════════════════════════════
+   HABIT GRID
+═══════════════════════════════════════ */
+.habit-heatmap{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:3px;
+}
+.heatmap-cell{
+  aspect-ratio:1;border-radius:3px;
+  background:rgba(255,255,255,0.04);
+  cursor:pointer;transition:var(--transition);
+}
+.heatmap-cell:hover{transform:scale(1.3);}
+.heatmap-cell.lvl1{background:rgba(99,102,241,0.2);}
+.heatmap-cell.lvl2{background:rgba(99,102,241,0.45);}
+.heatmap-cell.lvl3{background:rgba(99,102,241,0.7);}
+.heatmap-cell.lvl4{background:rgba(99,102,241,0.9);}
+
+/* ═══════════════════════════════════════
+   TIMELINE
+═══════════════════════════════════════ */
+.timeline-track{
+  position:relative;padding-left:32px;
+}
+.timeline-track::before{
+  content:'';
+  position:absolute;left:8px;top:0;bottom:0;
+  width:1px;background:linear-gradient(180deg,#6366f1,transparent);
+}
+.timeline-entry{
+  position:relative;margin-bottom:24px;
+}
+.timeline-entry::before{
+  content:'';
+  position:absolute;left:-28px;top:6px;
+  width:8px;height:8px;border-radius:50%;
+  background:#6366f1;
+  box-shadow:0 0 12px rgba(99,102,241,0.5);
+}
+.timeline-date{
+  font-size:10px;color:var(--text-muted);
+  font-weight:600;letter-spacing:1px;margin-bottom:4px;
+}
+.timeline-content{
+  font-size:13px;font-weight:500;
+  line-height:1.5;
+}
+
+/* ═══════════════════════════════════════
+   WATCH CARDS
+═══════════════════════════════════════ */
+.watch-card{
+  border-radius:var(--radius-md);overflow:hidden;
+  position:relative;cursor:pointer;
+  transition:var(--transition);
+}
+.watch-card:hover{transform:scale(1.02);}
+.watch-poster{
+  width:100%;aspect-ratio:2/3;
+  object-fit:cover;
+  background:linear-gradient(135deg,var(--bg-tertiary),var(--bg-secondary));
+  display:flex;align-items:center;justify-content:center;
+  font-size:40px;
+}
+.watch-info{
+  padding:12px;
+  background:linear-gradient(to top,rgba(0,0,0,0.9),transparent);
+  position:absolute;bottom:0;left:0;right:0;
+}
+.watch-title{font-size:13px;font-weight:600;margin-bottom:4px;}
+.watch-meta{font-size:11px;color:var(--text-muted);}
+.watch-status-badge{
+  position:absolute;top:8px;right:8px;
+  font-size:9px;font-weight:700;
+  padding:3px 7px;border-radius:20px;
+  letter-spacing:0.5px;
+}
+.status-watching{background:rgba(6,182,212,0.3);color:#67e8f9;}
+.status-completed{background:rgba(16,185,129,0.3);color:#6ee7b7;}
+.status-planned{background:rgba(255,255,255,0.1);color:var(--text-secondary);}
+
+/* ═══════════════════════════════════════
+   FINANCE
+═══════════════════════════════════════ */
+.finance-stat{
+  padding:20px;text-align:center;
+}
+.finance-amount{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:28px;font-weight:700;
+  margin-bottom:4px;
+}
+.finance-label{font-size:11px;color:var(--text-muted);font-weight:500;}
+
+/* ═══════════════════════════════════════
+   FORMS / INPUTS
+═══════════════════════════════════════ */
+.input-field{
+  width:100%;
+  padding:10px 14px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--glass-border);
+  border-radius:var(--radius-sm);
+  color:var(--text-primary);
+  font-size:13px;font-family:'Inter',sans-serif;
+  transition:var(--transition);
+  outline:none;
+}
+.input-field:focus{
+  border-color:rgba(99,102,241,0.5);
+  background:rgba(99,102,241,0.05);
+  box-shadow:0 0 0 3px rgba(99,102,241,0.1);
+}
+.input-field::placeholder{color:var(--text-muted);}
+textarea.input-field{resize:vertical;min-height:100px;}
+.btn{
+  padding:10px 20px;
+  border-radius:var(--radius-sm);
+  font-size:13px;font-weight:600;
+  cursor:pointer;transition:var(--transition);
+  border:none;display:inline-flex;align-items:center;gap:8px;
+  font-family:'Inter',sans-serif;
+}
+.btn-primary{
+  background:linear-gradient(135deg,#6366f1,#8b5cf6);
+  color:#fff;
+}
+.btn-primary:hover{
+  background:linear-gradient(135deg,#4f52e0,#7c3aed);
+  transform:translateY(-1px);
+  box-shadow:0 8px 24px rgba(99,102,241,0.3);
+}
+.btn-ghost{
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  color:var(--text-secondary);
+}
+.btn-ghost:hover{background:var(--glass-hover);color:var(--text-primary);}
+.btn-danger{
+  background:rgba(244,63,94,0.15);
+  border:1px solid rgba(244,63,94,0.3);
+  color:#fda4af;
+}
+.btn-danger:hover{background:rgba(244,63,94,0.25);}
+
+/* ═══════════════════════════════════════
+   MODAL
+═══════════════════════════════════════ */
+.modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.7);
+  backdrop-filter:blur(8px);
+  z-index:500;
+  display:none;align-items:center;justify-content:center;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:rgba(10,10,18,0.95);
+  border:1px solid var(--glass-border);
+  border-radius:var(--radius-xl);
+  padding:32px;
+  width:min(500px,90vw);
+  max-height:80vh;overflow-y:auto;
+  animation:modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes modalIn{
+  from{opacity:0;transform:scale(0.9) translateY(20px);}
+  to{opacity:1;transform:scale(1) translateY(0);}
+}
+.modal-title{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:20px;font-weight:700;margin-bottom:24px;
+}
+.form-group{margin-bottom:16px;}
+.form-label{
+  font-size:11px;font-weight:600;
+  letter-spacing:0.5px;color:var(--text-secondary);
+  margin-bottom:6px;display:block;
+}
+
+/* ═══════════════════════════════════════
+   CLOCK WIDGET
+═══════════════════════════════════════ */
+.clock-display{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:56px;font-weight:700;
+  line-height:1;
+  background:linear-gradient(135deg,#fff 60%,rgba(255,255,255,0.4));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.clock-date{
+  font-size:13px;color:var(--text-secondary);
+  font-weight:500;margin-top:8px;
+}
+
+/* ═══════════════════════════════════════
+   QUOTE WIDGET
+═══════════════════════════════════════ */
+.quote-text{
+  font-size:15px;font-weight:500;
+  line-height:1.6;color:var(--text-secondary);
+  font-style:italic;
+}
+.quote-author{
+  font-size:12px;color:var(--text-muted);
+  margin-top:12px;font-weight:600;
+}
+
+/* ═══════════════════════════════════════
+   SCORE WIDGET
+═══════════════════════════════════════ */
+.score-ring-wrap{
+  display:flex;flex-direction:column;align-items:center;
+  gap:8px;padding:24px;
+}
+.score-label{
+  font-size:11px;font-weight:600;
+  letter-spacing:2px;color:var(--text-muted);
+  text-transform:uppercase;
+}
+
+/* ═══════════════════════════════════════
+   HABIT TRACKER
+═══════════════════════════════════════ */
+.habit-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;
+  border-radius:var(--radius-md);
+  background:var(--glass-bg);
+  margin-bottom:8px;
+  transition:var(--transition);
+}
+.habit-row:hover{background:var(--glass-hover);}
+.habit-name{font-size:13px;font-weight:600;}
+.habit-streak{font-size:11px;color:var(--accent-gold);font-weight:600;}
+.habit-days{display:flex;gap:4px;}
+.habit-day{
+  width:22px;height:22px;border-radius:5px;
+  border:1px solid rgba(255,255,255,0.1);
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:600;color:var(--text-muted);
+  cursor:pointer;transition:var(--transition);
+}
+.habit-day.done{
+  background:rgba(99,102,241,0.4);
+  border-color:rgba(99,102,241,0.6);
+  color:#a5b4fc;
+}
+.habit-day:hover{border-color:rgba(99,102,241,0.4);}
+
+/* ═══════════════════════════════════════
+   REMINDER ITEMS
+═══════════════════════════════════════ */
+.reminder-item{
+  display:flex;align-items:center;gap:14px;
+  padding:14px 16px;
+  border-radius:var(--radius-md);
+  background:var(--glass-bg);
+  border-left:3px solid transparent;
+  margin-bottom:8px;transition:var(--transition);
+}
+.reminder-item:hover{background:var(--glass-hover);}
+.reminder-item.type-study{border-color:#f59e0b;}
+.reminder-item.type-health{border-color:#10b981;}
+.reminder-item.type-work{border-color:#6366f1;}
+.reminder-item.type-personal{border-color:#f43f5e;}
+.reminder-icon{
+  width:36px;height:36px;border-radius:var(--radius-sm);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;
+}
+.reminder-content{flex:1;}
+.reminder-title{font-size:13px;font-weight:600;margin-bottom:2px;}
+.reminder-time{font-size:11px;color:var(--text-muted);}
+.reminder-actions{display:flex;gap:6px;}
+.reminder-btn{
+  width:28px;height:28px;
+  border-radius:var(--radius-sm);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:var(--transition);
+  background:transparent;
+  font-size:12px;
+  color:var(--text-muted);
+}
+.reminder-btn:hover{background:var(--glass-hover);color:var(--text-primary);}
+
+/* ═══════════════════════════════════════
+   DIARY ENTRY
+═══════════════════════════════════════ */
+.diary-card{
+  padding:20px;cursor:pointer;
+}
+.diary-date{
+  font-size:10px;letter-spacing:2px;
+  color:var(--text-muted);font-weight:600;margin-bottom:8px;
+}
+.diary-excerpt{
+  font-size:13px;line-height:1.6;
+  color:var(--text-secondary);
+  display:-webkit-box;-webkit-line-clamp:3;
+  -webkit-box-orient:vertical;overflow:hidden;
+}
+.diary-mood{
+  display:flex;align-items:center;gap:6px;
+  margin-top:12px;
+  font-size:11px;color:var(--text-muted);
+}
+
+/* ═══════════════════════════════════════
+   STUDY SUBJECT CARDS
+═══════════════════════════════════════ */
+.subject-card{
+  padding:20px;
+  border-radius:var(--radius-md);
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  cursor:pointer;transition:var(--transition);
+}
+.subject-card:hover{
+  transform:translateY(-2px);
+  border-color:rgba(99,102,241,0.3);
+  background:rgba(99,102,241,0.05);
+}
+.subject-icon{
+  font-size:28px;margin-bottom:12px;
+}
+.subject-name{font-size:14px;font-weight:700;margin-bottom:4px;}
+.subject-progress-bar{
+  height:3px;background:rgba(255,255,255,0.05);
+  border-radius:2px;overflow:hidden;margin-top:12px;
+}
+.subject-bar-fill{
+  height:100%;border-radius:2px;
+  background:linear-gradient(90deg,#6366f1,#8b5cf6);
+}
+
+/* ═══════════════════════════════════════
+   FITNESS
+═══════════════════════════════════════ */
+.fitness-metric{
+  display:flex;flex-direction:column;align-items:center;
+  padding:20px;text-align:center;
+}
+.metric-icon{font-size:24px;margin-bottom:8px;}
+.metric-value{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:24px;font-weight:700;
+}
+.metric-unit{font-size:11px;color:var(--text-muted);font-weight:500;}
+
+/* ═══════════════════════════════════════
+   VISION BOARD
+═══════════════════════════════════════ */
+.vision-card{
+  border-radius:var(--radius-lg);overflow:hidden;
+  position:relative;cursor:pointer;
+  transition:var(--transition);
+  aspect-ratio:4/3;
+}
+.vision-card:hover{transform:scale(1.02);}
+.vision-bg{
+  width:100%;height:100%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:48px;
+  background:linear-gradient(135deg,var(--bg-tertiary),var(--bg-secondary));
+}
+.vision-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(0,0,0,0.85),transparent 60%);
+  display:flex;flex-direction:column;justify-content:flex-end;
+  padding:16px;
+}
+.vision-label{font-size:14px;font-weight:700;margin-bottom:4px;}
+.vision-sub{font-size:11px;color:var(--text-secondary);}
+
+/* ═══════════════════════════════════════
+   ACHIEVEMENT CARDS
+═══════════════════════════════════════ */
+.achievement-card{
+  padding:20px;text-align:center;
+  transition:var(--transition);
+}
+.achievement-card:hover{transform:translateY(-2px);}
+.achievement-icon{
+  width:56px;height:56px;
+  border-radius:50%;
+  background:linear-gradient(135deg,rgba(99,102,241,0.2),rgba(139,92,246,0.2));
+  border:1px solid rgba(99,102,241,0.3);
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;margin:0 auto 12px;
+  box-shadow:0 0 20px rgba(99,102,241,0.2);
+}
+.achievement-card.locked .achievement-icon{
+  background:rgba(255,255,255,0.03);
+  border-color:rgba(255,255,255,0.08);
+  filter:grayscale(1);
+  box-shadow:none;
+}
+.achievement-name{font-size:12px;font-weight:700;margin-bottom:4px;}
+.achievement-desc{font-size:10px;color:var(--text-muted);}
+
+/* ═══════════════════════════════════════
+   SECTION HEADERS
+═══════════════════════════════════════ */
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:20px;
+}
+.section-title{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:20px;font-weight:700;
+}
+.section-sub{font-size:12px;color:var(--text-muted);margin-top:2px;}
+
+/* ═══════════════════════════════════════
+   ANALYTICS
+═══════════════════════════════════════ */
+.analytics-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 0;
+  border-bottom:1px solid rgba(255,255,255,0.04);
+  font-size:13px;
+}
+.analytics-row:last-child{border-bottom:none;}
+.analytics-label{color:var(--text-secondary);}
+.analytics-value{font-weight:700;font-family:'Space Grotesk',sans-serif;}
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+#toast-container{
+  position:fixed;bottom:24px;right:24px;
+  z-index:9000;
+  display:flex;flex-direction:column;gap:8px;
+}
+.toast{
+  padding:12px 20px;
+  background:rgba(10,10,18,0.95);
+  border:1px solid var(--glass-border);
+  border-radius:var(--radius-md);
+  font-size:13px;font-weight:500;
+  animation:toastIn 0.3s ease;
+  display:flex;align-items:center;gap:10px;
+  min-width:260px;
+}
+.toast.success{border-left:3px solid #10b981;}
+.toast.error{border-left:3px solid #f43f5e;}
+.toast.info{border-left:3px solid #6366f1;}
+@keyframes toastIn{
+  from{opacity:0;transform:translateX(20px);}
+  to{opacity:1;transform:translateX(0);}
+}
+
+/* ═══════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════ */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px;}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.2);}
+
+/* ═══════════════════════════════════════
+   UTILITY
+═══════════════════════════════════════ */
+.gradient-text{
+  background:linear-gradient(135deg,#6366f1,#8b5cf6,#06b6d4);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.gold-text{
+  background:linear-gradient(135deg,#f59e0b,#fcd34d);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.divider{
+  height:1px;background:var(--glass-border);
+  margin:16px 0;
+}
+.text-sm{font-size:12px;}
+.text-xs{font-size:11px;}
+.text-muted{color:var(--text-muted);}
+.text-secondary{color:var(--text-secondary);}
+.font-mono{font-family:'JetBrains Mono',monospace;}
+.gap-8{gap:8px;}
+.mt-8{margin-top:8px;}
+.mt-16{margin-top:16px;}
+.mt-24{margin-top:24px;}
+.mb-8{margin-bottom:8px;}
+.mb-16{margin-bottom:16px;}
+.p-0{padding:0 !important;}
+
+/* ═══════════════════════════════════════
+   MOBILE RESPONSIVE
+═══════════════════════════════════════ */
+.menu-toggle{
+  display:none;
+  width:36px;height:36px;
+  background:var(--glass-bg);border:1px solid var(--glass-border);
+  border-radius:var(--radius-sm);
+  align-items:center;justify-content:center;
+  cursor:pointer;flex-shrink:0;
+}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .main{margin-left:0;}
+  .page-content{padding:20px;}
+  .grid-4{grid-template-columns:1fr 1fr;}
+  .grid-3{grid-template-columns:1fr 1fr;}
+  .menu-toggle{display:flex;}
+  .clock-display{font-size:40px;}
+  .sidebar-overlay{
+    position:fixed;inset:0;
+    background:rgba(0,0,0,0.5);
+    z-index:99;display:none;
+  }
+  .sidebar-overlay.show{display:block;}
+}
+@media(max-width:600px){
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}
+  .flex-row{flex-direction:column;}
+}
+
+/* SPECIAL ACCENTS */
+.glow-indigo{box-shadow:0 0 20px rgba(99,102,241,0.25);}
+.glow-cyan{box-shadow:0 0 20px rgba(6,182,212,0.25);}
+.glow-gold{box-shadow:0 0 20px rgba(245,158,11,0.25);}
+.ai-bubble{
+  background:linear-gradient(135deg,rgba(99,102,241,0.08),rgba(139,92,246,0.08));
+  border:1px solid rgba(99,102,241,0.2);
+  border-radius:var(--radius-lg);
+  padding:16px 20px;
+  position:relative;
+  margin-bottom:12px;
+}
+.ai-bubble::before{
+  content:'✦ AI';
+  position:absolute;top:-9px;left:16px;
+  font-size:9px;font-weight:700;letter-spacing:2px;
+  background:linear-gradient(135deg,#6366f1,#8b5cf6);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-color:var(--bg-secondary);
+  padding:0 6px;
+}
+.ai-bubble p{font-size:13px;line-height:1.6;color:var(--text-secondary);}
+</style>
+</head>
+<body>
+
+<!-- THREE.JS CANVAS -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-logo">LIFE OS X</div>
+  <div class="loader-sub">PERSONAL OPERATING SYSTEM</div>
+  <div class="loader-bar-wrap">
+    <div class="loader-bar" id="loader-bar"></div>
+  </div>
+  <div class="loader-dots">
+    <div class="loader-dot"></div>
+    <div class="loader-dot"></div>
+    <div class="loader-dot"></div>
+  </div>
+</div>
+
+<!-- SIDEBAR OVERLAY (mobile) -->
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- APP -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-text">LIFE OS</div>
+      <div class="sidebar-logo-sub">PERSONAL OPERATING SYSTEM</div>
+    </div>
+    <div style="overflow-y:auto;flex:1;">
+      <div class="sidebar-section-label">Core</div>
+      <div class="nav-item active" onclick="navigate('dashboard',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1" stroke-width="1.5"/><rect x="14" y="3" width="7" height="7" rx="1" stroke-width="1.5"/><rect x="3" y="14" width="7" height="7" rx="1" stroke-width="1.5"/><rect x="14" y="14" width="7" height="7" rx="1" stroke-width="1.5"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="navigate('diary',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" stroke-width="1.5"/></svg>
+        Diary
+      </div>
+      <div class="nav-item" onclick="navigate('calendar',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2" stroke-width="1.5"/><path d="M16 2v4M8 2v4M3 10h18" stroke-width="1.5"/></svg>
+        Calendar
+      </div>
+      <div class="sidebar-section-label">Productivity</div>
+      <div class="nav-item" onclick="navigate('tasks',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-width="1.5"/></svg>
+        Tasks
+      </div>
+      <div class="nav-item" onclick="navigate('reminders',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M15 17H9m0 0H5.5a2.5 2.5 0 010-5H9m0 5h6m0 0h3.5a2.5 2.5 0 000-5H15m0 5v2.5m0-7.5V7a3 3 0 00-6 0v2.5" stroke-width="1.5"/></svg>
+        Reminders
+      </div>
+      <div class="nav-item" onclick="navigate('habits',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-width="1.5"/></svg>
+        Habits
+      </div>
+      <div class="sidebar-section-label">Growth</div>
+      <div class="nav-item" onclick="navigate('study',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 14l9-5-9-5-9 5 9 5z" stroke-width="1.5"/><path d="M12 14l6.16-3.422A12.083 12.083 0 0112 21a12.083 12.083 0 01-6.16-10.422L12 14z" stroke-width="1.5"/></svg>
+        Study Zone
+      </div>
+      <div class="nav-item" onclick="navigate('fitness',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4.5 12.5l1-1m0 0l7-7 7 7-7 7-7-7zm1-1V18" stroke-width="1.5"/></svg>
+        Fitness Hub
+      </div>
+      <div class="nav-item" onclick="navigate('watchlist',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4" stroke-width="1.5"/></svg>
+        Watchlist
+      </div>
+      <div class="sidebar-section-label">Vision</div>
+      <div class="nav-item" onclick="navigate('vision',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" stroke-width="1.5"/></svg>
+        Vision Board
+      </div>
+      <div class="nav-item" onclick="navigate('finance',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-width="1.5"/></svg>
+        Finance
+      </div>
+      <div class="nav-item" onclick="navigate('timeline',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-width="1.5"/></svg>
+        Life Timeline
+      </div>
+      <div class="nav-item" onclick="navigate('analytics',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-width="1.5"/></svg>
+        Analytics
+      </div>
+      <div class="nav-item" onclick="navigate('ai',this)">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" stroke-width="1.5"/></svg>
+        AI Coach
+      </div>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="user-card">
+        <div class="user-avatar">Y</div>
+        <div>
+          <div class="user-name">You</div>
+          <div class="user-status">● Active</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="menu-toggle" onclick="toggleSidebar()">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h16" stroke-width="1.5"/></svg>
+        </div>
+        <div>
+          <div class="topbar-title" id="topbar-title">Dashboard</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="topbar-btn" onclick="showNotif()">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M15 17H9m0 0H5.5a2.5 2.5 0 010-5H9m0 5h6m0 0h3.5a2.5 2.5 0 000-5H15" stroke-width="1.5"/></svg>
+          Reminders
+        </div>
+        <div class="topbar-btn primary" onclick="showQuickAdd()">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 4v16m8-8H4" stroke-width="2"/></svg>
+          Quick Add
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ DASHBOARD PAGE ═══════ -->
+    <div class="page-content active" id="page-dashboard">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Good morning ✦</div>
+          <div class="section-sub" id="dash-date-sub">Loading…</div>
+        </div>
+      </div>
+
+      <!-- Row 1: Clock + Quote + Score -->
+      <div style="display:grid;grid-template-columns:1.2fr 1.8fr 1fr;gap:16px;margin-bottom:16px;">
+        <div class="glass-card glow-indigo">
+          <div class="card-body" style="padding:24px;">
+            <div class="clock-display" id="live-clock">--:--:--</div>
+            <div class="clock-date" id="live-date">Loading...</div>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title">Daily Quote</div>
+            <div class="card-badge">✦ Inspire</div>
+          </div>
+          <div class="card-body">
+            <div class="quote-text" id="daily-quote">"The only way to do great work is to love what you do."</div>
+            <div class="quote-author" id="quote-author">— Steve Jobs</div>
+          </div>
+        </div>
+        <div class="glass-card glow-gold">
+          <div class="score-ring-wrap">
+            <div class="score-label">Today's Score</div>
+            <svg width="100" height="100" class="ring-svg">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="6"/>
+              <circle cx="50" cy="50" r="40" fill="none" stroke="url(#scoreGrad)" stroke-width="6"
+                stroke-dasharray="251" stroke-dashoffset="63" stroke-linecap="round"/>
+              <defs><linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#6366f1"/>
+              </linearGradient></defs>
+            </svg>
+            <div style="font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700;">75%</div>
+            <div style="font-size:11px;color:var(--text-muted);">Productivity</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Stats -->
+      <div class="grid-4" style="margin-bottom:16px;">
+        <div class="glass-card">
+          <div class="stat-widget">
+            <div style="font-size:22px;">🎯</div>
+            <div class="stat-value gradient-text">8</div>
+            <div class="stat-label">Tasks Today</div>
+            <div class="stat-bar-wrap"><div class="stat-bar" style="width:62%;"></div></div>
+            <div class="stat-change up">↑ 5 done</div>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="stat-widget">
+            <div style="font-size:22px;">🔥</div>
+            <div class="stat-value gold-text">14</div>
+            <div class="stat-label">Day Streak</div>
+            <div class="stat-bar-wrap"><div class="stat-bar" style="width:47%;background:linear-gradient(90deg,#f59e0b,#fcd34d);"></div></div>
+            <div class="stat-change up">↑ Personal best!</div>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="stat-widget">
+            <div style="font-size:22px;">📚</div>
+            <div class="stat-value" style="color:#06b6d4;">2.5h</div>
+            <div class="stat-label">Study Today</div>
+            <div class="stat-bar-wrap"><div class="stat-bar" style="width:50%;background:linear-gradient(90deg,#06b6d4,#6366f1);"></div></div>
+            <div class="stat-change up">↑ Goal: 5h</div>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="stat-widget">
+            <div style="font-size:22px;">💪</div>
+            <div class="stat-value" style="color:#10b981;">3/7</div>
+            <div class="stat-label">Habits Done</div>
+            <div class="stat-bar-wrap"><div class="stat-bar" style="width:43%;background:linear-gradient(90deg,#10b981,#06b6d4);"></div></div>
+            <div class="stat-change down">↓ 4 remaining</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Tasks + Habits -->
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title">Today's Tasks</div>
+            <div class="card-badge">8 total</div>
+          </div>
+          <div class="card-body" id="dash-tasks">
+            <!-- populated by JS -->
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title">Daily Habits</div>
+            <div class="card-badge">This week</div>
+          </div>
+          <div class="card-body" id="dash-habits">
+            <!-- populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 4: Finance + Upcoming + AI -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title">Finance Snapshot</div>
+          </div>
+          <div class="card-body">
+            <div class="grid-2 p-0">
+              <div class="finance-stat">
+                <div class="finance-amount" style="color:#10b981;">₹48,200</div>
+                <div class="finance-label">Income</div>
+              </div>
+              <div class="finance-stat">
+                <div class="finance-amount" style="color:#f43f5e;">₹18,450</div>
+                <div class="finance-label">Expenses</div>
+              </div>
+            </div>
+            <div class="stat-bar-wrap" style="margin-top:8px;">
+              <div class="stat-bar" style="width:62%;background:linear-gradient(90deg,#10b981,#06b6d4);"></div>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:8px;">Savings rate: 62% this month</div>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title">Upcoming</div>
+          </div>
+          <div class="card-body">
+            <div id="dash-reminders"></div>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title">AI Insight</div>
+            <div class="card-badge">✦ AI</div>
+          </div>
+          <div class="card-body">
+            <div class="ai-bubble">
+              <p>Your study streak is strong! Consider adding a 30-min review session tonight to hit your weekly goal.</p>
+            </div>
+            <div class="ai-bubble">
+              <p>You've missed water tracking for 2 days. Set a reminder for every 2 hours.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ DIARY PAGE ═══════ -->
+    <div class="page-content" id="page-diary">
+      <div class="section-header">
+        <div><div class="section-title">Diary & Memory Vault</div><div class="section-sub">Your personal story</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-diary')">+ New Entry</button>
+      </div>
+      <div class="grid-3" id="diary-entries"></div>
+    </div>
+
+    <!-- ═══════ CALENDAR PAGE ═══════ -->
+    <div class="page-content" id="page-calendar">
+      <div class="section-header">
+        <div><div class="section-title">Smart Calendar</div><div class="section-sub">Plan your time, own your future</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-event')">+ Add Event</button>
+      </div>
+      <div class="glass-card" style="padding:24px;">
+        <div id="calendar-widget"></div>
+      </div>
+      <div class="mt-16">
+        <div class="card-title mb-8">Upcoming Events</div>
+        <div id="event-list"></div>
+      </div>
+    </div>
+
+    <!-- ═══════ TASKS PAGE ═══════ -->
+    <div class="page-content" id="page-tasks">
+      <div class="section-header">
+        <div><div class="section-title">Task Manager</div><div class="section-sub">Command your day</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-task')">+ Add Task</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="card-title mb-8">Today</div>
+          <div id="tasks-today"></div>
+        </div>
+        <div>
+          <div class="card-title mb-8">Upcoming</div>
+          <div id="tasks-upcoming"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ REMINDERS PAGE ═══════ -->
+    <div class="page-content" id="page-reminders">
+      <div class="section-header">
+        <div><div class="section-title">Reminders</div><div class="section-sub">Never miss a moment</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-reminder')">+ Add Reminder</button>
+      </div>
+      <div id="reminders-list"></div>
+    </div>
+
+    <!-- ═══════ HABITS PAGE ═══════ -->
+    <div class="page-content" id="page-habits">
+      <div class="section-header">
+        <div><div class="section-title">Habit Tracker</div><div class="section-sub">Build who you want to be</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-habit')">+ Add Habit</button>
+      </div>
+      <div class="glass-card" style="margin-bottom:16px;padding:24px;">
+        <div class="card-title mb-8">Weekly Heatmap</div>
+        <div class="habit-heatmap" id="habit-heatmap"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;align-items:center;">
+          <span style="font-size:11px;color:var(--text-muted);">Less</span>
+          <div class="heatmap-cell" style="width:14px;height:14px;"></div>
+          <div class="heatmap-cell lvl1" style="width:14px;height:14px;"></div>
+          <div class="heatmap-cell lvl2" style="width:14px;height:14px;"></div>
+          <div class="heatmap-cell lvl3" style="width:14px;height:14px;"></div>
+          <div class="heatmap-cell lvl4" style="width:14px;height:14px;"></div>
+          <span style="font-size:11px;color:var(--text-muted);">More</span>
+        </div>
+      </div>
+      <div id="habits-list"></div>
+    </div>
+
+    <!-- ═══════ STUDY PAGE ═══════ -->
+    <div class="page-content" id="page-study">
+      <div class="section-header">
+        <div><div class="section-title">Study Zone</div><div class="section-sub">Master your learning</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-study')">+ Add Subject</button>
+      </div>
+      <div class="grid-4" style="margin-bottom:16px;" id="study-subjects"></div>
+      <div class="grid-2">
+        <div class="glass-card">
+          <div class="card-header"><div class="card-title">Focus Timer</div></div>
+          <div class="card-body" style="text-align:center;padding:32px;">
+            <div style="font-family:'Space Grotesk',sans-serif;font-size:64px;font-weight:700;line-height:1;" id="focus-timer">25:00</div>
+            <div style="color:var(--text-muted);font-size:12px;margin:8px 0 24px;">Pomodoro Session</div>
+            <div style="display:flex;gap:8px;justify-content:center;">
+              <button class="btn btn-primary" id="timer-btn" onclick="toggleTimer()">▶ Start</button>
+              <button class="btn btn-ghost" onclick="resetTimer()">↺ Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="card-header"><div class="card-title">Study Log</div></div>
+          <div class="card-body" id="study-log"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ FITNESS PAGE ═══════ -->
+    <div class="page-content" id="page-fitness">
+      <div class="section-header">
+        <div><div class="section-title">Fitness Hub</div><div class="section-sub">Build your best self</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-workout')">+ Log Workout</button>
+      </div>
+      <div class="grid-4" style="margin-bottom:16px;">
+        <div class="glass-card glow-cyan"><div class="fitness-metric"><div class="metric-icon">💧</div><div class="metric-value" id="water-val">1.4L</div><div class="metric-unit">of 2.5L</div></div></div>
+        <div class="glass-card"><div class="fitness-metric"><div class="metric-icon">🔥</div><div class="metric-value">420</div><div class="metric-unit">kcal burned</div></div></div>
+        <div class="glass-card"><div class="fitness-metric"><div class="metric-icon">👟</div><div class="metric-value">7,240</div><div class="metric-unit">steps</div></div></div>
+        <div class="glass-card"><div class="fitness-metric"><div class="metric-icon">⚖️</div><div class="metric-value" id="weight-val">72.4</div><div class="metric-unit">kg</div></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="glass-card">
+          <div class="card-header"><div class="card-title">Workout Log</div></div>
+          <div class="card-body" id="workout-log"></div>
+        </div>
+        <div class="glass-card">
+          <div class="card-header"><div class="card-title">Water Tracker</div></div>
+          <div class="card-body">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;" id="water-cups"></div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:12px;">Each cup = 250ml. Tap to log.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ WATCHLIST PAGE ═══════ -->
+    <div class="page-content" id="page-watchlist">
+      <div class="section-header">
+        <div><div class="section-title">Watchlist Hub</div><div class="section-sub">Track every story</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-watch')">+ Add Title</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:20px;" id="watch-filters">
+        <button class="btn btn-ghost" style="font-size:11px;" onclick="filterWatch('all',this)">All</button>
+        <button class="btn btn-ghost" style="font-size:11px;" onclick="filterWatch('watching',this)">Watching</button>
+        <button class="btn btn-ghost" style="font-size:11px;" onclick="filterWatch('completed',this)">Completed</button>
+        <button class="btn btn-ghost" style="font-size:11px;" onclick="filterWatch('planned',this)">Planned</button>
+      </div>
+      <div class="grid-auto" id="watchlist-grid"></div>
+    </div>
+
+    <!-- ═══════ VISION PAGE ═══════ -->
+    <div class="page-content" id="page-vision">
+      <div class="section-header">
+        <div><div class="section-title">Vision Board</div><div class="section-sub">See it, believe it, achieve it</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-vision')">+ Add Vision</button>
+      </div>
+      <div class="grid-3" id="vision-grid"></div>
+    </div>
+
+    <!-- ═══════ FINANCE PAGE ═══════ -->
+    <div class="page-content" id="page-finance">
+      <div class="section-header">
+        <div><div class="section-title">Financial Dashboard</div><div class="section-sub">Grow your wealth, track your future</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-finance')">+ Add Transaction</button>
+      </div>
+      <div class="grid-4" style="margin-bottom:16px;">
+        <div class="glass-card"><div class="finance-stat"><div class="finance-amount" style="color:#10b981;">₹48,200</div><div class="finance-label">Income</div></div></div>
+        <div class="glass-card"><div class="finance-stat"><div class="finance-amount" style="color:#f43f5e;">₹18,450</div><div class="finance-label">Expenses</div></div></div>
+        <div class="glass-card"><div class="finance-stat"><div class="finance-amount" style="color:#6366f1;">₹29,750</div><div class="finance-label">Savings</div></div></div>
+        <div class="glass-card"><div class="finance-stat"><div class="finance-amount" style="color:#f59e0b;">₹1.2L</div><div class="finance-label">Investments</div></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="glass-card">
+          <div class="card-header"><div class="card-title">Transactions</div></div>
+          <div class="card-body" id="finance-transactions"></div>
+        </div>
+        <div class="glass-card">
+          <div class="card-header"><div class="card-title">Spending Breakdown</div></div>
+          <div class="card-body" style="padding-top:16px;">
+            <canvas id="finance-chart" width="300" height="200"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ TIMELINE PAGE ═══════ -->
+    <div class="page-content" id="page-timeline">
+      <div class="section-header">
+        <div><div class="section-title">Life Timeline</div><div class="section-sub">Your story, your journey</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-timeline')">+ Add Event</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:20px;">
+        <button class="btn btn-ghost" style="font-size:11px;">2024</button>
+        <button class="btn btn-primary" style="font-size:11px;">2025</button>
+        <button class="btn btn-ghost" style="font-size:11px;">2026</button>
+        <button class="btn btn-ghost" style="font-size:11px;">2027 →</button>
+      </div>
+      <div class="glass-card" style="padding:32px;">
+        <div class="timeline-track" id="timeline-entries"></div>
+      </div>
+    </div>
+
+    <!-- ═══════ ANALYTICS PAGE ═══════ -->
+    <div class="page-content" id="page-analytics">
+      <div class="section-header">
+        <div><div class="section-title">Life Analytics</div><div class="section-sub">Understand yourself deeply</div></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="glass-card">
+          <div class="card-header"><div class="card-title">Weekly Overview</div></div>
+          <div class="card-body" style="padding-top:16px;">
+            <canvas id="analytics-chart" width="400" height="200"></canvas>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="card-header"><div class="card-title">Activity Breakdown</div></div>
+          <div class="card-body">
+            <div class="analytics-row"><span class="analytics-label">📚 Study Hours</span><span class="analytics-value" style="color:#6366f1;">18.5h</span></div>
+            <div class="analytics-row"><span class="analytics-label">💪 Workout Hours</span><span class="analytics-value" style="color:#10b981;">4.2h</span></div>
+            <div class="analytics-row"><span class="analytics-label">✅ Tasks Completed</span><span class="analytics-value" style="color:#f59e0b;">34</span></div>
+            <div class="analytics-row"><span class="analytics-label">🔥 Habit Streak</span><span class="analytics-value" style="color:#f43f5e;">14 days</span></div>
+            <div class="analytics-row"><span class="analytics-label">📔 Diary Entries</span><span class="analytics-value" style="color:#8b5cf6;">12</span></div>
+            <div class="analytics-row"><span class="analytics-label">🎬 Shows Watched</span><span class="analytics-value" style="color:#06b6d4;">3</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="card-header"><div class="card-title">Achievements</div></div>
+        <div class="card-body">
+          <div class="grid-4" id="achievements-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ AI COACH PAGE ═══════ -->
+    <div class="page-content" id="page-ai">
+      <div class="section-header">
+        <div><div class="section-title">AI Life Coach</div><div class="section-sub">Suggestions — you decide</div></div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="ai-bubble" style="margin-bottom:12px;">
+            <p>🎯 <strong>Task Focus:</strong> You have 3 high-priority tasks overdue. Block 2 hours this afternoon to clear them.</p>
+          </div>
+          <div class="ai-bubble" style="margin-bottom:12px;">
+            <p>📚 <strong>Study Tip:</strong> Based on your schedule, Tuesday 8–10pm is your most consistent study window. Keep it sacred.</p>
+          </div>
+          <div class="ai-bubble" style="margin-bottom:12px;">
+            <p>💪 <strong>Fitness:</strong> You haven't logged a workout in 4 days. A 20-min session tonight would restart your momentum.</p>
+          </div>
+          <div class="ai-bubble" style="margin-bottom:12px;">
+            <p>🔥 <strong>Streak Alert:</strong> Your meditation habit breaks tomorrow if not completed. 5 minutes is all it takes.</p>
+          </div>
+          <div class="ai-bubble">
+            <p>💰 <strong>Finance:</strong> You're on track for your ₹30,000 monthly savings goal. Avoid discretionary spending this week.</p>
+          </div>
+        </div>
+        <div class="glass-card" style="padding:24px;">
+          <div class="card-title mb-8">Weekly Summary</div>
+          <div class="divider"></div>
+          <div class="analytics-row"><span class="analytics-label">Overall Performance</span><span class="analytics-value gradient-text">75%</span></div>
+          <div class="analytics-row"><span class="analytics-label">Best Day</span><span class="analytics-value">Wednesday</span></div>
+          <div class="analytics-row"><span class="analytics-label">Top Habit</span><span class="analytics-value">Reading</span></div>
+          <div class="analytics-row"><span class="analytics-label">Most Productive</span><span class="analytics-value">8–10 PM</span></div>
+          <div class="analytics-row"><span class="analytics-label">Goal Progress</span><span class="analytics-value">3/5 on track</span></div>
+          <div class="divider"></div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.6;">
+            This week you showed real consistency in study and finance. Focus on fitness and habits to push your score above 80%.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ═══════ MODALS ═══════ -->
+<!-- Task Modal -->
+<div class="modal-overlay" id="modal-task">
+  <div class="modal">
+    <div class="modal-title">Add Task</div>
+    <div class="form-group"><label class="form-label">Task Name</label><input class="input-field" id="task-name-in" placeholder="What needs to be done?"></div>
+    <div class="form-group"><label class="form-label">Category</label>
+      <select class="input-field" id="task-cat-in">
+        <option value="work">Work</option><option value="study">Study</option>
+        <option value="health">Health</option><option value="personal">Personal</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Due Date</label><input type="date" class="input-field" id="task-date-in"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-task')">Cancel</button>
+      <button class="btn btn-primary" onclick="addTask()">Add Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- Diary Modal -->
+<div class="modal-overlay" id="modal-diary">
+  <div class="modal">
+    <div class="modal-title">New Diary Entry</div>
+    <div class="form-group"><label class="form-label">Title</label><input class="input-field" id="diary-title-in" placeholder="How was your day?"></div>
+    <div class="form-group"><label class="form-label">Entry</label><textarea class="input-field" id="diary-body-in" placeholder="Write your thoughts…" style="min-height:140px;"></textarea></div>
+    <div class="form-group"><label class="form-label">Mood</label>
+      <select class="input-field" id="diary-mood-in">
+        <option>😊 Happy</option><option>😌 Calm</option><option>😔 Sad</option>
+        <option>💪 Motivated</option><option>😤 Frustrated</option><option>🤩 Excited</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-diary')">Cancel</button>
+      <button class="btn btn-primary" onclick="addDiaryEntry()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reminder Modal -->
+<div class="modal-overlay" id="modal-reminder">
+  <div class="modal">
+    <div class="modal-title">Add Reminder</div>
+    <div class="form-group"><label class="form-label">Title</label><input class="input-field" id="rem-title-in" placeholder="Reminder title…"></div>
+    <div class="form-group"><label class="form-label">Type</label>
+      <select class="input-field" id="rem-type-in">
+        <option value="study">📚 Study</option><option value="health">💪 Health</option>
+        <option value="work">💼 Work</option><option value="personal">🌸 Personal</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Time</label><input type="time" class="input-field" id="rem-time-in"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-reminder')">Cancel</button>
+      <button class="btn btn-primary" onclick="addReminder()">Set Reminder</button>
+    </div>
+  </div>
+</div>
+
+<!-- Habit Modal -->
+<div class="modal-overlay" id="modal-habit">
+  <div class="modal">
+    <div class="modal-title">Add Habit</div>
+    <div class="form-group"><label class="form-label">Habit Name</label><input class="input-field" id="habit-name-in" placeholder="e.g. Morning meditation"></div>
+    <div class="form-group"><label class="form-label">Frequency</label>
+      <select class="input-field" id="habit-freq-in">
+        <option>Daily</option><option>Weekly</option><option>3x/week</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-habit')">Cancel</button>
+      <button class="btn btn-primary" onclick="addHabit()">Add Habit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Event Modal -->
+<div class="modal-overlay" id="modal-event">
+  <div class="modal">
+    <div class="modal-title">Add Calendar Event</div>
+    <div class="form-group"><label class="form-label">Event Name</label><input class="input-field" id="evt-name-in" placeholder="Event title…"></div>
+    <div class="form-group"><label class="form-label">Date</label><input type="date" class="input-field" id="evt-date-in"></div>
+    <div class="form-group"><label class="form-label">Time</label><input type="time" class="input-field" id="evt-time-in"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-event')">Cancel</button>
+      <button class="btn btn-primary" onclick="addEvent()">Add Event</button>
+    </div>
+  </div>
+</div>
+
+<!-- Study Modal -->
+<div class="modal-overlay" id="modal-study">
+  <div class="modal">
+    <div class="modal-title">Add Subject</div>
+    <div class="form-group"><label class="form-label">Subject Name</label><input class="input-field" id="sub-name-in" placeholder="e.g. Mathematics"></div>
+    <div class="form-group"><label class="form-label">Icon (emoji)</label><input class="input-field" id="sub-icon-in" placeholder="📐" maxlength="2"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-study')">Cancel</button>
+      <button class="btn btn-primary" onclick="addSubject()">Add Subject</button>
+    </div>
+  </div>
+</div>
+
+<!-- Workout Modal -->
+<div class="modal-overlay" id="modal-workout">
+  <div class="modal">
+    <div class="modal-title">Log Workout</div>
+    <div class="form-group"><label class="form-label">Workout Type</label>
+      <select class="input-field" id="wkt-type-in">
+        <option>🏋️ Weight Training</option><option>🏃 Running</option><option>🧘 Yoga</option>
+        <option>🚴 Cycling</option><option>🏊 Swimming</option><option>⚽ Sports</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Duration (mins)</label><input type="number" class="input-field" id="wkt-dur-in" placeholder="45"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-workout')">Cancel</button>
+      <button class="btn btn-primary" onclick="addWorkout()">Log Workout</button>
+    </div>
+  </div>
+</div>
+
+<!-- Watch Modal -->
+<div class="modal-overlay" id="modal-watch">
+  <div class="modal">
+    <div class="modal-title">Add to Watchlist</div>
+    <div class="form-group"><label class="form-label">Title</label><input class="input-field" id="watch-title-in" placeholder="Movie or show name…"></div>
+    <div class="form-group"><label class="form-label">Type</label>
+      <select class="input-field" id="watch-type-in">
+        <option>🎬 Movie</option><option>📺 TV Show</option><option>🎌 Anime</option><option>📽️ Documentary</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Status</label>
+      <select class="input-field" id="watch-status-in">
+        <option value="planned">Want to Watch</option><option value="watching">Watching</option><option value="completed">Completed</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-watch')">Cancel</button>
+      <button class="btn btn-primary" onclick="addWatchItem()">Add Title</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vision Modal -->
+<div class="modal-overlay" id="modal-vision">
+  <div class="modal">
+    <div class="modal-title">Add Vision</div>
+    <div class="form-group"><label class="form-label">Goal Title</label><input class="input-field" id="vis-title-in" placeholder="Dream home, car, trip…"></div>
+    <div class="form-group"><label class="form-label">Icon (emoji)</label><input class="input-field" id="vis-icon-in" placeholder="🏠" maxlength="2"></div>
+    <div class="form-group"><label class="form-label">Description</label><input class="input-field" id="vis-desc-in" placeholder="Paint the picture…"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-vision')">Cancel</button>
+      <button class="btn btn-primary" onclick="addVision()">Add Vision</button>
+    </div>
+  </div>
+</div>
+
+<!-- Finance Modal -->
+<div class="modal-overlay" id="modal-finance">
+  <div class="modal">
+    <div class="modal-title">Add Transaction</div>
+    <div class="form-group"><label class="form-label">Description</label><input class="input-field" id="fin-desc-in" placeholder="e.g. Groceries"></div>
+    <div class="form-group"><label class="form-label">Amount (₹)</label><input type="number" class="input-field" id="fin-amt-in" placeholder="500"></div>
+    <div class="form-group"><label class="form-label">Type</label>
+      <select class="input-field" id="fin-type-in">
+        <option value="income">↑ Income</option><option value="expense">↓ Expense</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-finance')">Cancel</button>
+      <button class="btn btn-primary" onclick="addTransaction()">Add Transaction</button>
+    </div>
+  </div>
+</div>
+
+<!-- Timeline Modal -->
+<div class="modal-overlay" id="modal-timeline">
+  <div class="modal">
+    <div class="modal-title">Add Life Event</div>
+    <div class="form-group"><label class="form-label">Event</label><input class="input-field" id="tl-event-in" placeholder="A milestone, memory…"></div>
+    <div class="form-group"><label class="form-label">Date</label><input type="date" class="input-field" id="tl-date-in"></div>
+    <div class="form-group"><label class="form-label">Category</label>
+      <select class="input-field" id="tl-cat-in">
+        <option>🏆 Achievement</option><option>📚 Study</option><option>💪 Fitness</option>
+        <option>❤️ Personal</option><option>✈️ Travel</option><option>💼 Career</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-timeline')">Cancel</button>
+      <button class="btn btn-primary" onclick="addTimelineEvent()">Add Event</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Add Modal -->
+<div class="modal-overlay" id="modal-quickadd">
+  <div class="modal">
+    <div class="modal-title">Quick Add</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <button class="btn btn-ghost" style="padding:16px;flex-direction:column;gap:8px;" onclick="closeModal('modal-quickadd');openModal('modal-task')">🎯<br><span style="font-size:11px;">Task</span></button>
+      <button class="btn btn-ghost" style="padding:16px;flex-direction:column;gap:8px;" onclick="closeModal('modal-quickadd');openModal('modal-reminder')">⏰<br><span style="font-size:11px;">Reminder</span></button>
+      <button class="btn btn-ghost" style="padding:16px;flex-direction:column;gap:8px;" onclick="closeModal('modal-quickadd');openModal('modal-diary')">📔<br><span style="font-size:11px;">Diary</span></button>
+      <button class="btn btn-ghost" style="padding:16px;flex-direction:column;gap:8px;" onclick="closeModal('modal-quickadd');openModal('modal-workout')">💪<br><span style="font-size:11px;">Workout</span></button>
+      <button class="btn btn-ghost" style="padding:16px;flex-direction:column;gap:8px;" onclick="closeModal('modal-quickadd');openModal('modal-event')">📅<br><span style="font-size:11px;">Event</span></button>
+      <button class="btn btn-ghost" style="padding:16px;flex-direction:column;gap:8px;" onclick="closeModal('modal-quickadd');navigate('ai')">🤖<br><span style="font-size:11px;">AI Coach</span></button>
+    </div>
+    <div style="margin-top:16px;text-align:center;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-quickadd')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<script>
+// ═══════════════════════════════════════
+// THREE.JS BACKGROUND
+// ═══════════════════════════════════════
+(function initThree(){
+  const canvas = document.getElementById('bg-canvas');
+  const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,1000);
+  camera.position.z = 30;
+
+  // Particles
+  const geo = new THREE.BufferGeometry();
+  const cnt = 1200;
+  const pos = new Float32Array(cnt*3);
+  const clr = new Float32Array(cnt*3);
+  for(let i=0;i<cnt;i++){
+    pos[i*3]=(Math.random()-0.5)*120;
+    pos[i*3+1]=(Math.random()-0.5)*120;
+    pos[i*3+2]=(Math.random()-0.5)*80;
+    const t=Math.random();
+    if(t<0.33){clr[i*3]=0.39;clr[i*3+1]=0.4;clr[i*3+2]=0.95;}
+    else if(t<0.66){clr[i*3]=0.55;clr[i*3+1]=0.36;clr[i*3+2]=0.96;}
+    else{clr[i*3]=0.02;clr[i*3+1]=0.71;clr[i*3+2]=0.83;}
+  }
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(clr,3));
+  const mat = new THREE.PointsMaterial({size:0.15,vertexColors:true,transparent:true,opacity:0.6});
+  const particles = new THREE.Points(geo,mat);
+  scene.add(particles);
+
+  // Floating spheres
+  for(let i=0;i<6;i++){
+    const sg = new THREE.SphereGeometry(0.4+Math.random()*0.6,16,16);
+    const sm = new THREE.MeshBasicMaterial({
+      color:new THREE.Color(0.39+Math.random()*0.2,0.4+Math.random()*0.2,0.95),
+      wireframe:true,transparent:true,opacity:0.08+Math.random()*0.06
+    });
+    const s = new THREE.Mesh(sg,sm);
+    s.position.set((Math.random()-0.5)*40,(Math.random()-0.5)*40,(Math.random()-0.5)*20);
+    scene.add(s);
+  }
+
+  let mx=0,my=0;
+  document.addEventListener('mousemove',e=>{
+    mx=(e.clientX/window.innerWidth-0.5)*2;
+    my=(e.clientY/window.innerHeight-0.5)*2;
+  });
+
+  window.addEventListener('resize',()=>{
+    camera.aspect=window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth,window.innerHeight);
+  });
+
+  let t=0;
+  function animate(){
+    requestAnimationFrame(animate);
+    t+=0.003;
+    particles.rotation.y=t*0.05+mx*0.02;
+    particles.rotation.x=t*0.03+my*0.02;
+    renderer.render(scene,camera);
+  }
+  animate();
+})();
+
+// ═══════════════════════════════════════
+// LOADER SEQUENCE
+// ═══════════════════════════════════════
+(function initLoader(){
+  const logo = document.querySelector('.loader-logo');
+  const sub = document.querySelector('.loader-sub');
+  const barWrap = document.querySelector('.loader-bar-wrap');
+  const bar = document.getElementById('loader-bar');
+  const dots = document.querySelector('.loader-dots');
+
+  setTimeout(()=>{
+    logo.style.transition='opacity 0.8s ease';
+    logo.style.opacity='1';
+  },200);
+  setTimeout(()=>{
+    sub.style.transition='opacity 0.6s ease';
+    sub.style.opacity='1';
+  },600);
+  setTimeout(()=>{
+    barWrap.style.transition='opacity 0.4s ease';
+    barWrap.style.opacity='1';
+    dots.style.transition='opacity 0.4s ease';
+    dots.style.opacity='1';
+  },900);
+
+  let progress = 0;
+  const interval = setInterval(()=>{
+    progress += Math.random()*8+2;
+    if(progress>100) progress=100;
+    bar.style.width = progress+'%';
+    if(progress===100){
+      clearInterval(interval);
+      setTimeout(()=>{
+        document.getElementById('loader').style.transition='opacity 0.8s ease';
+        document.getElementById('loader').style.opacity='0';
+        setTimeout(()=>{
+          document.getElementById('loader').style.display='none';
+          document.getElementById('app').style.display='block';
+          initApp();
+        },800);
+      },400);
+    }
+  },80);
+})();
+
+// ═══════════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════════
+const state = {
+  tasks: [
+    {id:1,text:'Complete project report',cat:'work',done:false,due:'Today'},
+    {id:2,text:'Review study notes',cat:'study',done:true,due:'Today'},
+    {id:3,text:'30 min cardio session',cat:'health',done:false,due:'Today'},
+    {id:4,text:'Call mom',cat:'personal',done:false,due:'Today'},
+    {id:5,text:'Read 20 pages',cat:'personal',done:true,due:'Today'},
+  ],
+  reminders: [
+    {id:1,title:'Morning Workout',type:'health',time:'06:30',icon:'🏋️'},
+    {id:2,title:'Study Session',type:'study',time:'08:00',icon:'📚'},
+    {id:3,title:'Take medication',type:'health',time:'10:00',icon:'💊'},
+    {id:4,title:'Team standup',type:'work',time:'11:00',icon:'💼'},
+    {id:5,title:'Water reminder',type:'health',time:'12:00',icon:'💧'},
+  ],
+  habits: [
+    {id:1,name:'Morning Meditation',freq:'Daily',streak:14,days:[1,1,1,0,1,1,1]},
+    {id:2,name:'Read 20 pages',freq:'Daily',streak:9,days:[1,1,0,1,1,1,0]},
+    {id:3,name:'Exercise',freq:'Daily',streak:4,days:[0,1,1,0,1,0,0]},
+    {id:4,name:'Journaling',freq:'Daily',streak:21,days:[1,1,1,1,1,1,1]},
+    {id:5,name:'Cold Shower',freq:'Daily',streak:7,days:[1,0,1,1,0,1,1]},
+  ],
+  diary: [
+    {id:1,title:'A productive day',body:'Today was incredibly productive. Finished the report, hit the gym, and spent quality time reading. Feeling grateful.',mood:'😊 Happy',date:'Jun 8, 2025'},
+    {id:2,title:'Challenging but rewarding',body:'Had a tough study session but pushed through. The satisfaction of completing all tasks was worth every moment of struggle.',mood:'💪 Motivated',date:'Jun 7, 2025'},
+    {id:3,title:'Rest and reflect',body:'Took it easy today. Watched a great documentary, reflected on my goals for the month. Clarity is everything.',mood:'😌 Calm',date:'Jun 6, 2025'},
+  ],
+  subjects:[
+    {id:1,name:'Mathematics',icon:'📐',progress:72},
+    {id:2,name:'Physics',icon:'⚛️',progress:58},
+    {id:3,name:'Computer Science',icon:'💻',progress:89},
+    {id:4,name:'English',icon:'📝',progress:65},
+  ],
+  watchlist:[
+    {id:1,title:'Oppenheimer',type:'🎬 Movie',status:'completed',icon:'🎬'},
+    {id:2,title:'Breaking Bad',type:'📺 TV Show',status:'completed',icon:'📺'},
+    {id:3,title:'Attack on Titan',type:'🎌 Anime',status:'watching',icon:'🎌'},
+    {id:4,title:'Interstellar',type:'🎬 Movie',status:'planned',icon:'🎬'},
+    {id:5,title:'The Bear',type:'📺 TV Show',status:'watching',icon:'📺'},
+    {id:6,title:'Dune Part 2',type:'🎬 Movie',status:'planned',icon:'🎬'},
+  ],
+  visions:[
+    {id:1,title:'Dream Apartment',icon:'🏠',desc:'Modern minimalist loft in the city'},
+    {id:2,title:'Tesla Model 3',icon:'🚗',desc:'Electric precision meets luxury'},
+    {id:3,title:'Japan Trip',icon:'🗾',desc:'Tokyo, Kyoto, and beyond'},
+    {id:4,title:'Fitness Goal',icon:'💪',desc:'10% body fat, 80kg lean muscle'},
+    {id:5,title:'₹1 Crore Savings',icon:'💰',desc:'Financial freedom by 30'},
+    {id:6,title:'Remote Career',icon:'💻',desc:'Work from anywhere in the world'},
+  ],
+  events:[
+    {id:1,name:'Team Project Review',date:'2025-06-10',time:'10:00'},
+    {id:2,name:'Doctor Appointment',date:'2025-06-12',time:'11:30'},
+    {id:3,name:'Birthday Dinner',date:'2025-06-15',time:'19:00'},
+  ],
+  transactions:[
+    {id:1,desc:'Salary',amount:48200,type:'income',date:'Jun 1'},
+    {id:2,desc:'Rent',amount:12000,type:'expense',date:'Jun 2'},
+    {id:3,desc:'Groceries',amount:2400,type:'expense',date:'Jun 3'},
+    {id:4,desc:'Freelance Project',amount:8000,type:'income',date:'Jun 5'},
+    {id:5,desc:'Gym Membership',amount:1200,type:'expense',date:'Jun 6'},
+  ],
+  timeline:[
+    {id:1,event:'Started new job at TechCorp',date:'Mar 15, 2025',cat:'💼 Career'},
+    {id:2,event:'Completed 100-day streak',date:'Apr 2, 2025',cat:'🏆 Achievement'},
+    {id:3,event:'Completed React course',date:'Apr 20, 2025',cat:'📚 Study'},
+    {id:4,event:'First 5km run',date:'May 8, 2025',cat:'💪 Fitness'},
+    {id:5,event:'Trip to Goa',date:'May 25, 2025',cat:'✈️ Travel'},
+  ],
+  workouts:[
+    {id:1,type:'🏋️ Weight Training',dur:45,date:'Jun 8'},
+    {id:2,type:'🏃 Running',dur:30,date:'Jun 7'},
+    {id:3,type:'🧘 Yoga',dur:20,date:'Jun 5'},
+  ],
+  waterCups: new Array(10).fill(false),
+  nextId: 100,
+  timerRunning: false,
+  timerSeconds: 25*60,
+  timerInterval: null,
+  currentWatchFilter: 'all',
+};
+
+const quotes = [
+  {text:"The only way to do great work is to love what you do.",author:"Steve Jobs"},
+  {text:"Success is not final, failure is not fatal: it is the courage to continue that counts.",author:"Winston Churchill"},
+  {text:"Discipline is the bridge between goals and accomplishment.",author:"Jim Rohn"},
+  {text:"Your future is created by what you do today, not tomorrow.",author:"Robert Kiyosaki"},
+  {text:"Don't watch the clock; do what it does. Keep going.",author:"Sam Levenson"},
+  {text:"The secret of getting ahead is getting started.",author:"Mark Twain"},
+];
+
+function initApp(){
+  updateClock();
+  setInterval(updateClock,1000);
+  const q = quotes[Math.floor(Math.random()*quotes.length)];
+  document.getElementById('daily-quote').textContent=`"${q.text}"`;
+  document.getElementById('quote-author').textContent=`— ${q.author}`;
+  renderDashTasks();
+  renderDashHabits();
+  renderDashReminders();
+  renderDiary();
+  renderTasks();
+  renderReminders();
+  renderHabits();
+  renderStudy();
+  renderFitness();
+  renderWatchlist();
+  renderVision();
+  renderFinance();
+  renderTimeline();
+  renderCalendar();
+  buildHeatmap();
+  buildAchievements();
+  buildAnalyticsChart();
+  buildFinanceChart();
+  buildWaterCups();
+}
+
+function updateClock(){
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('live-clock').textContent = `${h}:${m}:${s}`;
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const str = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  const el1=document.getElementById('live-date');
+  const el2=document.getElementById('dash-date-sub');
+  if(el1)el1.textContent=str;
+  if(el2)el2.textContent=str;
+}
+
+// ── NAVIGATION ──
+function navigate(page, el){
+  document.querySelectorAll('.page-content').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const pageEl = document.getElementById('page-'+page);
+  if(pageEl) pageEl.classList.add('active');
+  if(el) el.classList.add('active');
+  const titles={
+    dashboard:'Dashboard',diary:'Diary & Memory Vault',calendar:'Smart Calendar',
+    tasks:'Task Manager',reminders:'Reminders',habits:'Habit Tracker',
+    study:'Study Zone',fitness:'Fitness Hub',watchlist:'Watchlist Hub',
+    vision:'Vision Board',finance:'Financial Dashboard',timeline:'Life Timeline',
+    analytics:'Life Analytics',ai:'AI Life Coach'
+  };
+  document.getElementById('topbar-title').textContent = titles[page]||page;
+  if(window.innerWidth<=900) closeSidebar();
+}
+
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('show');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('show');
+}
+
+// ── MODALS ──
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function showQuickAdd(){openModal('modal-quickadd');}
+function showNotif(){
+  if('Notification' in window){
+    Notification.requestPermission().then(p=>{
+      if(p==='granted') new Notification('Life OS X Reminder',{body:'Morning Workout at 06:30!'});
+    });
+  }
+  toast('Reminder notifications enabled!','info');
+}
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m) m.classList.remove('open');});
+});
+
+// ── TOAST ──
+function toast(msg,type='info'){
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  const icons={success:'✓',error:'✕',info:'ℹ'};
+  el.innerHTML=`<span>${icons[type]||'ℹ'}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+
+// ── TASKS ──
+function renderDashTasks(){
+  const c=document.getElementById('dash-tasks');
+  if(!c)return;
+  c.innerHTML=state.tasks.slice(0,5).map(t=>taskHtml(t)).join('');
+}
+function renderTasks(){
+  const today=document.getElementById('tasks-today');
+  const upcoming=document.getElementById('tasks-upcoming');
+  if(today)today.innerHTML=state.tasks.map(t=>taskHtml(t,true)).join('');
+  if(upcoming){
+    upcoming.innerHTML=`
+      <div class="task-item"><div class="task-check"></div><div class="task-text">Prepare presentation slides</div><div class="task-tag tag-work">Work</div></div>
+      <div class="task-item"><div class="task-check"></div><div class="task-text">Monthly budget review</div><div class="task-tag tag-personal">Personal</div></div>
+      <div class="task-item"><div class="task-check"></div><div class="task-text">Physics exam prep</div><div class="task-tag tag-study">Study</div></div>
+    `;
+  }
+}
+function taskHtml(t,deletable=false){
+  const tags={work:'tag-work',study:'tag-study',health:'tag-health',personal:'tag-personal'};
+  return `<div class="task-item ${t.done?'done':''}" id="task-${t.id}" onclick="toggleTask(${t.id})">
+    <div class="task-check">${t.done?'<svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg>':''}</div>
+    <div class="task-text">${t.text}</div>
+    <div class="task-tag ${tags[t.cat]||'tag-personal'}">${t.cat}</div>
+  </div>`;
+}
+function toggleTask(id){
+  const t=state.tasks.find(x=>x.id===id);
+  if(t){
+    t.done=!t.done;
+    renderDashTasks();renderTasks();
+    toast(t.done?'Task completed! ✓':'Task reopened','success');
+  }
+}
+function addTask(){
+  const name=document.getElementById('task-name-in').value.trim();
+  if(!name){toast('Please enter a task name','error');return;}
+  const cat=document.getElementById('task-cat-in').value;
+  const due=document.getElementById('task-date-in').value||'Today';
+  state.tasks.unshift({id:state.nextId++,text:name,cat,done:false,due});
+  closeModal('modal-task');
+  document.getElementById('task-name-in').value='';
+  renderDashTasks();renderTasks();
+  toast('Task added!','success');
+}
+
+// ── REMINDERS ──
+function renderDashReminders(){
+  const c=document.getElementById('dash-reminders');
+  if(!c)return;
+  c.innerHTML=state.reminders.slice(0,4).map(r=>
+    `<div class="reminder-item type-${r.type}">
+      <div class="reminder-icon">${r.icon}</div>
+      <div class="reminder-content">
+        <div class="reminder-title">${r.title}</div>
+        <div class="reminder-time">${r.time}</div>
+      </div>
+    </div>`
+  ).join('');
+}
+function renderReminders(){
+  const c=document.getElementById('reminders-list');
+  if(!c)return;
+  c.innerHTML=state.reminders.map(r=>
+    `<div class="reminder-item type-${r.type}">
+      <div class="reminder-icon">${r.icon}</div>
+      <div class="reminder-content">
+        <div class="reminder-title">${r.title}</div>
+        <div class="reminder-time">${r.time}</div>
+      </div>
+      <div class="reminder-actions">
+        <div class="reminder-btn" onclick="deleteReminder(${r.id})" title="Delete">✕</div>
+      </div>
+    </div>`
+  ).join('');
+}
+function addReminder(){
+  const title=document.getElementById('rem-title-in').value.trim();
+  if(!title){toast('Please enter a title','error');return;}
+  const type=document.getElementById('rem-type-in').value;
+  const time=document.getElementById('rem-time-in').value||'09:00';
+  const icons={study:'📚',health:'💪',work:'💼',personal:'🌸'};
+  state.reminders.push({id:state.nextId++,title,type,time,icon:icons[type]||'🔔'});
+  closeModal('modal-reminder');
+  document.getElementById('rem-title-in').value='';
+  renderReminders();renderDashReminders();
+  toast('Reminder set!','success');
+}
+function deleteReminder(id){
+  state.reminders=state.reminders.filter(r=>r.id!==id);
+  renderReminders();renderDashReminders();
+  toast('Reminder deleted','info');
+}
+
+// ── HABITS ──
+const dayLabels=['Mo','Tu','We','Th','Fr','Sa','Su'];
+function renderDashHabits(){
+  const c=document.getElementById('dash-habits');
+  if(!c)return;
+  c.innerHTML=state.habits.slice(0,4).map(h=>
+    `<div class="habit-row">
+      <div><div class="habit-name">${h.name}</div><div class="habit-streak">🔥 ${h.streak} days</div></div>
+      <div class="habit-days">${h.days.map((d,i)=>
+        `<div class="habit-day ${d?'done':''}" onclick="toggleHabitDay(${h.id},${i})">${dayLabels[i]}</div>`
+      ).join('')}</div>
+    </div>`
+  ).join('');
+}
+function renderHabits(){
+  const c=document.getElementById('habits-list');
+  if(!c)return;
+  c.innerHTML=state.habits.map(h=>
+    `<div class="habit-row">
+      <div style="flex:1">
+        <div class="habit-name">${h.name}</div>
+        <div style="font-size:11px;color:var(--text-muted);">${h.freq}</div>
+      </div>
+      <div class="habit-streak">🔥 ${h.streak} days</div>
+      <div class="habit-days" style="margin-left:12px;">${h.days.map((d,i)=>
+        `<div class="habit-day ${d?'done':''}" onclick="toggleHabitDay(${h.id},${i})">${dayLabels[i]}</div>`
+      ).join('')}</div>
+      <div class="reminder-btn" style="margin-left:8px;" onclick="deleteHabit(${h.id})">✕</div>
+    </div>`
+  ).join('');
+}
+function toggleHabitDay(id,dayIdx){
+  const h=state.habits.find(x=>x.id===id);
+  if(h){
+    h.days[dayIdx]=h.days[dayIdx]?0:1;
+    h.streak=h.days.filter(Boolean).length;
+    renderDashHabits();renderHabits();buildHeatmap();
+    toast('Habit updated!','success');
+  }
+}
+function deleteHabit(id){
+  state.habits=state.habits.filter(h=>h.id!==id);
+  renderHabits();renderDashHabits();
+  toast('Habit removed','info');
+}
+function addHabit(){
+  const name=document.getElementById('habit-name-in').value.trim();
+  if(!name){toast('Please enter a habit name','error');return;}
+  const freq=document.getElementById('habit-freq-in').value;
+  state.habits.push({id:state.nextId++,name,freq,streak:0,days:[0,0,0,0,0,0,0]});
+  closeModal('modal-habit');
+  document.getElementById('habit-name-in').value='';
+  renderHabits();renderDashHabits();
+  toast('Habit added!','success');
+}
+
+// ── DIARY ──
+function renderDiary(){
+  const c=document.getElementById('diary-entries');
+  if(!c)return;
+  c.innerHTML=state.diary.map(e=>
+    `<div class="glass-card diary-card" onclick="">
+      <div class="diary-date">${e.date}</div>
+      <div style="font-size:15px;font-weight:700;margin-bottom:8px;">${e.title}</div>
+      <div class="diary-excerpt">${e.body}</div>
+      <div class="diary-mood">${e.mood}</div>
+    </div>`
+  ).join('');
+}
+function addDiaryEntry(){
+  const title=document.getElementById('diary-title-in').value.trim();
+  if(!title){toast('Please enter a title','error');return;}
+  const body=document.getElementById('diary-body-in').value.trim()||'...';
+  const mood=document.getElementById('diary-mood-in').value;
+  const now=new Date();
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const date=`${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+  state.diary.unshift({id:state.nextId++,title,body,mood,date});
+  closeModal('modal-diary');
+  document.getElementById('diary-title-in').value='';
+  document.getElementById('diary-body-in').value='';
+  renderDiary();
+  toast('Diary entry saved!','success');
+}
+
+// ── STUDY ──
+function renderStudy(){
+  const c=document.getElementById('study-subjects');
+  if(!c)return;
+  c.innerHTML=state.subjects.map(s=>
+    `<div class="subject-card">
+      <div class="subject-icon">${s.icon}</div>
+      <div class="subject-name">${s.name}</div>
+      <div style="font-size:11px;color:var(--text-muted);">${s.progress}% complete</div>
+      <div class="subject-progress-bar"><div class="subject-bar-fill" style="width:${s.progress}%"></div></div>
+    </div>`
+  ).join('');
+  const log=document.getElementById('study-log');
+  if(log){
+    log.innerHTML=`
+      <div class="analytics-row"><span class="analytics-label">Today</span><span class="analytics-value">2.5h</span></div>
+      <div class="analytics-row"><span class="analytics-label">This week</span><span class="analytics-value">18.5h</span></div>
+      <div class="analytics-row"><span class="analytics-label">Avg daily</span><span class="analytics-value">3.7h</span></div>
+      <div class="analytics-row"><span class="analytics-label">Best subject</span><span class="analytics-value">CS</span></div>
+      <div class="analytics-row"><span class="analytics-label">Sessions</span><span class="analytics-value">14</span></div>
+    `;
+  }
+}
+function addSubject(){
+  const name=document.getElementById('sub-name-in').value.trim();
+  if(!name){toast('Please enter a subject name','error');return;}
+  const icon=document.getElementById('sub-icon-in').value||'📖';
+  state.subjects.push({id:state.nextId++,name,icon,progress:0});
+  closeModal('modal-study');
+  document.getElementById('sub-name-in').value='';
+  renderStudy();
+  toast('Subject added!','success');
+}
+
+// ── FOCUS TIMER ──
+function toggleTimer(){
+  if(state.timerRunning){
+    clearInterval(state.timerInterval);
+    state.timerRunning=false;
+    document.getElementById('timer-btn').textContent='▶ Resume';
+    toast('Timer paused','info');
+  } else {
+    state.timerRunning=true;
+    document.getElementById('timer-btn').textContent='⏸ Pause';
+    state.timerInterval=setInterval(()=>{
+      state.timerSeconds--;
+      if(state.timerSeconds<=0){
+        clearInterval(state.timerInterval);
+        state.timerRunning=false;
+        state.timerSeconds=25*60;
+        document.getElementById('focus-timer').textContent='25:00';
+        document.getElementById('timer-btn').textContent='▶ Start';
+        toast('Pomodoro complete! Great work! 🎉','success');
+        return;
+      }
+      const m=Math.floor(state.timerSeconds/60);
+      const s=state.timerSeconds%60;
+      document.getElementById('focus-timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    },1000);
+    toast('Focus session started!','info');
+  }
+}
+function resetTimer(){
+  clearInterval(state.timerInterval);
+  state.timerRunning=false;
+  state.timerSeconds=25*60;
+  document.getElementById('focus-timer').textContent='25:00';
+  document.getElementById('timer-btn').textContent='▶ Start';
+}
+
+// ── FITNESS ──
+function renderFitness(){
+  const c=document.getElementById('workout-log');
+  if(!c)return;
+  c.innerHTML=state.workouts.map(w=>
+    `<div class="task-item">
+      <div style="font-size:18px;">${w.type.split(' ')[0]}</div>
+      <div class="task-text">${w.type}</div>
+      <div class="task-tag tag-health">${w.dur} min</div>
+    </div>`
+  ).join('');
+}
+function addWorkout(){
+  const type=document.getElementById('wkt-type-in').value;
+  const dur=parseInt(document.getElementById('wkt-dur-in').value)||30;
+  const now=new Date();
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const date=`${months[now.getMonth()]} ${now.getDate()}`;
+  state.workouts.unshift({id:state.nextId++,type,dur,date});
+  closeModal('modal-workout');
+  document.getElementById('wkt-dur-in').value='';
+  renderFitness();
+  toast('Workout logged!','success');
+}
+function buildWaterCups(){
+  const c=document.getElementById('water-cups');
+  if(!c)return;
+  function render(){
+    c.innerHTML=state.waterCups.map((filled,i)=>
+      `<div onclick="toggleCup(${i})" style="
+        width:40px;height:50px;
+        border-radius:var(--radius-sm);
+        border:1px solid ${filled?'rgba(6,182,212,0.5)':'rgba(255,255,255,0.1)'};
+        background:${filled?'rgba(6,182,212,0.25)':'rgba(255,255,255,0.03)'};
+        display:flex;align-items:center;justify-content:center;
+        font-size:20px;cursor:pointer;transition:all 0.2s;
+      ">${filled?'💧':'○'}</div>`
+    ).join('');
+    const count = state.waterCups.filter(Boolean).length;
+    const el=document.getElementById('water-val');
+    if(el)el.textContent=`${(count*0.25).toFixed(2)}L`;
+  }
+  render();
+  window.toggleCup=function(i){
+    state.waterCups[i]=!state.waterCups[i];
+    render();
+    const count=state.waterCups.filter(Boolean).length;
+    toast(`Water: ${count*250}ml logged!`,'success');
+  };
+}
+
+// ── WATCHLIST ──
+function renderWatchlist(filter){
+  const f=filter||state.currentWatchFilter;
+  const c=document.getElementById('watchlist-grid');
+  if(!c)return;
+  const items=f==='all'?state.watchlist:state.watchlist.filter(w=>w.status===f);
+  c.innerHTML=items.map(w=>
+    `<div class="watch-card glass-card" style="padding:0;overflow:hidden;">
+      <div class="watch-poster" style="height:180px;font-size:48px;">${w.icon}</div>
+      <div style="padding:12px;">
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px;">${w.title}</div>
+        <div style="font-size:11px;color:var(--text-muted);">${w.type}</div>
+        <div style="margin-top:8px;">
+          <span class="watch-status-badge status-${w.status}" style="position:static;display:inline-block;">
+            ${w.status==='watching'?'Watching':w.status==='completed'?'✓ Done':'To Watch'}
+          </span>
+        </div>
+      </div>
+    </div>`
+  ).join('');
+}
+function filterWatch(filter,el){
+  state.currentWatchFilter=filter;
+  renderWatchlist(filter);
+  document.querySelectorAll('#watch-filters .btn').forEach(b=>b.classList.remove('btn-primary'));
+  document.querySelectorAll('#watch-filters .btn').forEach(b=>b.classList.add('btn-ghost'));
+  if(el){el.classList.remove('btn-ghost');el.classList.add('btn-primary');}
+}
+function addWatchItem(){
+  const title=document.getElementById('watch-title-in').value.trim();
+  if(!title){toast('Please enter a title','error');return;}
+  const type=document.getElementById('watch-type-in').value;
+  const status=document.getElementById('watch-status-in').value;
+  const icons={'🎬 Movie':'🎬','📺 TV Show':'📺','🎌 Anime':'🎌','📽️ Documentary':'📽️'};
+  state.watchlist.push({id:state.nextId++,title,type,status,icon:icons[type]||'🎬'});
+  closeModal('modal-watch');
+  document.getElementById('watch-title-in').value='';
+  renderWatchlist();
+  toast('Added to watchlist!','success');
+}
+
+// ── VISION ──
+function renderVision(){
+  const c=document.getElementById('vision-grid');
+  if(!c)return;
+  const gradients=[
+    'linear-gradient(135deg,#1a1a2e,#16213e)',
+    'linear-gradient(135deg,#0a0a1a,#1a0a2e)',
+    'linear-gradient(135deg,#0a1a1a,#0a2e2e)',
+    'linear-gradient(135deg,#1a0a0a,#2e1a0a)',
+    'linear-gradient(135deg,#0a1a0a,#0a2e1a)',
+    'linear-gradient(135deg,#1a1a0a,#2e2e0a)',
+  ];
+  c.innerHTML=state.visions.map((v,i)=>
+    `<div class="vision-card">
+      <div class="vision-bg" style="background:${gradients[i%gradients.length]};">${v.icon}</div>
+      <div class="vision-overlay">
+        <div class="vision-label">${v.title}</div>
+        <div class="vision-sub">${v.desc}</div>
+      </div>
+    </div>`
+  ).join('');
+}
+function addVision(){
+  const title=document.getElementById('vis-title-in').value.trim();
+  if(!title){toast('Please enter a title','error');return;}
+  const icon=document.getElementById('vis-icon-in').value||'⭐';
+  const desc=document.getElementById('vis-desc-in').value||'';
+  state.visions.push({id:state.nextId++,title,icon,desc});
+  closeModal('modal-vision');
+  document.getElementById('vis-title-in').value='';
+  document.getElementById('vis-icon-in').value='';
+  document.getElementById('vis-desc-in').value='';
+  renderVision();
+  toast('Vision added!','success');
+}
+
+// ── FINANCE ──
+function renderFinance(){
+  const c=document.getElementById('finance-transactions');
+  if(!c)return;
+  c.innerHTML=state.transactions.map(t=>
+    `<div class="analytics-row">
+      <span class="analytics-label">${t.date} — ${t.desc}</span>
+      <span class="analytics-value" style="color:${t.type==='income'?'#10b981':'#f43f5e'};">
+        ${t.type==='income'?'+':'-'}₹${t.amount.toLocaleString()}
+      </span>
+    </div>`
+  ).join('');
+}
+function addTransaction(){
+  const desc=document.getElementById('fin-desc-in').value.trim();
+  if(!desc){toast('Please enter a description','error');return;}
+  const amount=parseFloat(document.getElementById('fin-amt-in').value)||0;
+  const type=document.getElementById('fin-type-in').value;
+  const now=new Date();
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  state.transactions.unshift({id:state.nextId++,desc,amount,type,date:`${months[now.getMonth()]} ${now.getDate()}`});
+  closeModal('modal-finance');
+  document.getElementById('fin-desc-in').value='';
+  document.getElementById('fin-amt-in').value='';
+  renderFinance();
+  toast('Transaction added!','success');
+}
+
+// ── TIMELINE ──
+function renderTimeline(){
+  const c=document.getElementById('timeline-entries');
+  if(!c)return;
+  c.innerHTML=state.timeline.map(e=>
+    `<div class="timeline-entry">
+      <div class="timeline-date">${e.date}</div>
+      <div class="timeline-content">${e.cat} ${e.event}</div>
+    </div>`
+  ).join('');
+}
+function addTimelineEvent(){
+  const event=document.getElementById('tl-event-in').value.trim();
+  if(!event){toast('Please enter an event','error');return;}
+  const date=document.getElementById('tl-date-in').value;
+  const cat=document.getElementById('tl-cat-in').value;
+  const now=new Date(date||Date.now());
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dateStr=`${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+  state.timeline.push({id:state.nextId++,event,date:dateStr,cat});
+  closeModal('modal-timeline');
+  document.getElementById('tl-event-in').value='';
+  renderTimeline();
+  toast('Event added to timeline!','success');
+}
+
+// ── CALENDAR ──
+function renderCalendar(){
+  const c=document.getElementById('calendar-widget');
+  if(!c)return;
+  const now=new Date();
+  const year=now.getFullYear();
+  const month=now.getMonth();
+  const firstDay=new Date(year,month,1).getDay();
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  let html=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+    <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;">${months[month]} ${year}</div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px;">
+    ${['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>`<div style="text-align:center;font-size:10px;font-weight:600;color:var(--text-muted);padding:4px;">${d}</div>`).join('')}
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;">`;
+  for(let i=0;i<firstDay;i++){
+    html+=`<div></div>`;
+  }
+  for(let d=1;d<=daysInMonth;d++){
+    const isToday=d===now.getDate();
+    html+=`<div style="
+      aspect-ratio:1;
+      display:flex;align-items:center;justify-content:center;
+      border-radius:var(--radius-sm);
+      font-size:13px;font-weight:${isToday?700:400};
+      background:${isToday?'linear-gradient(135deg,#6366f1,#8b5cf6)':'transparent'};
+      color:${isToday?'#fff':'var(--text-secondary)'};
+      border:${isToday?'none':'1px solid transparent'};
+      cursor:pointer;transition:all 0.2s;
+    " onmouseover="this.style.background='rgba(99,102,241,0.15)'" onmouseout="this.style.background='${isToday?'linear-gradient(135deg,#6366f1,#8b5cf6)':'transparent'}'">${d}</div>`;
+  }
+  html+=`</div>`;
+  c.innerHTML=html;
+
+  const el=document.getElementById('event-list');
+  if(el){
+    el.innerHTML=state.events.map(e=>
+      `<div class="reminder-item type-work">
+        <div class="reminder-icon">📅</div>
+        <div class="reminder-content">
+          <div class="reminder-title">${e.name}</div>
+          <div class="reminder-time">${e.date} at ${e.time}</div>
+        </div>
+        <div class="reminder-btn" onclick="deleteEvent(${e.id})">✕</div>
+      </div>`
+    ).join('');
+  }
+}
+function deleteEvent(id){
+  state.events=state.events.filter(e=>e.id!==id);
+  renderCalendar();
+  toast('Event removed','info');
+}
+function addEvent(){
+  const name=document.getElementById('evt-name-in').value.trim();
+  if(!name){toast('Please enter an event name','error');return;}
+  const date=document.getElementById('evt-date-in').value||'2025-06-10';
+  const time=document.getElementById('evt-time-in').value||'09:00';
+  state.events.push({id:state.nextId++,name,date,time});
+  closeModal('modal-event');
+  document.getElementById('evt-name-in').value='';
+  renderCalendar();
+  toast('Event added!','success');
+}
+
+// ── HEATMAP ──
+function buildHeatmap(){
+  const c=document.getElementById('habit-heatmap');
+  if(!c)return;
+  const levels=['','lvl1','lvl2','lvl3','lvl4'];
+  let html='';
+  for(let i=0;i<7*8;i++){
+    const l=Math.floor(Math.random()*5);
+    html+=`<div class="heatmap-cell ${levels[l]}" title="Day ${i+1}"></div>`;
+  }
+  c.innerHTML=html;
+}
+
+// ── ACHIEVEMENTS ──
+function buildAchievements(){
+  const c=document.getElementById('achievements-grid');
+  if(!c)return;
+  const achievements=[
+    {icon:'🔥',name:'7 Day Streak',desc:'Consistent for a week',unlocked:true},
+    {icon:'⚡',name:'30 Day Streak',desc:'A month of discipline',unlocked:true},
+    {icon:'💫',name:'100 Day Streak',desc:'Elite consistency',unlocked:false},
+    {icon:'📚',name:'Study Master',desc:'100 hours studied',unlocked:true},
+    {icon:'💪',name:'Fitness Champion',desc:'50 workouts logged',unlocked:false},
+    {icon:'🎯',name:'Goal Crusher',desc:'10 goals completed',unlocked:false},
+    {icon:'🏆',name:'Productivity Elite',desc:'90%+ for 7 days',unlocked:true},
+    {icon:'🌟',name:'Life Designer',desc:'All sections active',unlocked:true},
+  ];
+  c.innerHTML=achievements.map(a=>
+    `<div class="glass-card achievement-card ${a.unlocked?'':'locked'}">
+      <div class="achievement-icon">${a.icon}</div>
+      <div class="achievement-name">${a.name}</div>
+      <div class="achievement-desc">${a.desc}</div>
+    </div>`
+  ).join('');
+}
+
+// ── ANALYTICS CHART ──
+function buildAnalyticsChart(){
+  const canvas=document.getElementById('analytics-chart');
+  if(!canvas)return;
+  try{
+    new Chart(canvas,{
+      type:'bar',
+      data:{
+        labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+        datasets:[
+          {label:'Study',data:[3,4.5,2,5,3.5,1,2],backgroundColor:'rgba(99,102,241,0.5)',borderRadius:4},
+          {label:'Fitness',data:[1,0,1,1,0.5,1,0],backgroundColor:'rgba(16,185,129,0.5)',borderRadius:4},
+          {label:'Tasks',data:[5,7,4,8,6,3,2],backgroundColor:'rgba(245,158,11,0.3)',borderRadius:4},
+        ]
+      },
+      options:{
+        responsive:true,
+        plugins:{legend:{labels:{color:'rgba(255,255,255,0.6)',font:{size:11}}}},
+        scales:{
+          x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'rgba(255,255,255,0.4)'}},
+          y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'rgba(255,255,255,0.4)'}}
+        }
+      }
+    });
+  }catch(e){}
+}
+
+// ── FINANCE CHART ──
+function buildFinanceChart(){
+  const canvas=document.getElementById('finance-chart');
+  if(!canvas)return;
+  try{
+    new Chart(canvas,{
+      type:'doughnut',
+      data:{
+        labels:['Rent','Groceries','Transport','Entertainment','Health','Other'],
+        datasets:[{
+          data:[12000,2400,1800,1200,900,150],
+          backgroundColor:[
+            'rgba(99,102,241,0.7)','rgba(139,92,246,0.7)',
+            'rgba(6,182,212,0.7)','rgba(245,158,11,0.7)',
+            'rgba(16,185,129,0.7)','rgba(244,63,94,0.7)',
+          ],
+          borderWidth:0,
+        }]
+      },
+      options:{
+        responsive:true,cutout:'65%',
+        plugins:{legend:{position:'right',labels:{color:'rgba(255,255,255,0.6)',font:{size:11},padding:12}}}
+      }
+    });
+  }catch(e){}
+}
+</script>
+</body>
+</html>
